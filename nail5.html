@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MILKTEA.LADY_ NAIL 質感計價工具</title>
+    <!-- 引入外部資源 - 使用最穩定的 CDN 節點 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #E5DCD3;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #4A3B32;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+        .font-serif-custom {
+            font-family: 'Noto Serif TC', serif;
+        }
+        /* 載入中狀態優化 */
+        #root:empty::before {
+            content: "系統啟動中 / SYSTEM LOADING...";
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #8E735B;
+            font-size: 14px;
+            letter-spacing: 0.2em;
+            background: #E5DCD3;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        // 安全的圖示組件
+        const LucideIcon = ({ name, size = 16, className = "" }) => {
+            useEffect(() => {
+                if (window.lucide) {
+                    try { window.lucide.createIcons(); } catch (e) {}
+                }
+            }, [name]);
+            return <i data-lucide={name} style={{ width: size, height: size, display: 'inline-block' }} className={className}></i>;
+        };
+
+        const App = () => {
+            const [style, setStyle] = useState(null);
+            const [removal, setRemoval] = useState(null);
+            const [extensionCount, setExtensionCount] = useState(0);
+            const [showSummary, setShowSummary] = useState(false);
+            const [copied, setCopied] = useState(false);
+
+            const [addOns, setAddOns] = useState({ catEye: 0, mirror: 0, french: 0, handPaint: 0 });
+            const [discounts, setDiscounts] = useState({ bossBirthday: false, customerBirthday: false, referral: false });
+
+            const prices = {
+                styles: [
+                    { id: 'basic', name: '單色', price: 900 },
+                    { id: 'cat-eye-full', name: '貓眼 / 鏡面', price: 1100 },
+                    { id: 'random', name: '不挑款', price: 1200 },
+                    { id: 'design', name: '設計款', price: 1300 },
+                ],
+                removal: [
+                    { id: 'store-redo', name: '本店卸甲續作', price: 200 },
+                    { id: 'other-redo', name: '他店卸甲續作', price: 300 },
+                    { id: 'only-removal', name: '純卸甲', price: 400 },
+                ],
+                addOnPrices: { catEye: 30, mirror: 30, french: 50, handPaint: 80 },
+                extensionPricePerFinger: 150,
+                discountAmount: 100
+            };
+
+            const selectedStyleObj = prices.styles.find(s => s.id === style);
+            const selectedRemovalObj = prices.removal.find(r => r.id === removal);
+            
+            const addOnTotal = (addOns.catEye * 30) + (addOns.mirror * 30) + (addOns.french * 50) + (addOns.handPaint * 80);
+            const discountTotal = (discounts.bossBirthday ? 100 : 0) + (discounts.customerBirthday ? 100 : 0) + (discounts.referral ? 100 : 0);
+            const totalPrice = Math.max(0, (selectedStyleObj?.price || 0) + (selectedRemovalObj?.price || 0) + (extensionCount * 150) + addOnTotal - discountTotal);
+
+            const copyToClipboard = () => {
+                const text = `𝙼𝙸𝙻𝙺𝚃𝙴𝙰.𝙻𝙰𝙳𝚈_ 𝙽𝙰𝙸𝙻 預約明細\n` + 
+                             `━━━━━━━━━━━━━━━━\n` +
+                             (selectedStyleObj ? `🍂 款式：${selectedStyleObj.name} $${selectedStyleObj.price}\n` : "") +
+                             (selectedRemovalObj ? `🧼 卸甲：${selectedRemovalObj.name} $${selectedRemovalObj.price}\n` : "") +
+                             (extensionCount > 0 ? `💅 延甲：${extensionCount}指 $${extensionCount * 150}\n` : "") +
+                             (addOnTotal > 0 ? `✨ 加購總計：$${addOnTotal}\n` : "") +
+                             (discountTotal > 0 ? `🎁 優惠：-$${discountTotal}\n` : "") +
+                             `━━━━━━━━━━━━━━━━\n✨ 預計總計：NT$ ${totalPrice}`;
+                
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col items-center p-6 bg-[#E5DCD3]">
+                    <div className="w-full max-w-md bg-[#F2EDE7] rounded-[2.5rem] shadow-2xl overflow-hidden border border-white/40">
+                        <div className="bg-[#8E735B] p-10 text-center text-white">
+                            <h1 className="text-[19px] font-serif-custom tracking-[0.22em] mb-2 uppercase text-[#EBD9D9]">MILKTEA.LADY_ NAIL</h1>
+                            <p className="text-[10px] tracking-[0.5em] opacity-50 italic">Professional Quotation Tool</p>
+                        </div>
+
+                        <div className="p-8 space-y-8">
+                            <section>
+                                <h2 className="text-[12px] font-bold tracking-widest text-[#6B5A4D] mb-4 flex items-center justify-between border-b pb-2">I. 款式 <LucideIcon name="heart" /></h2>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {prices.styles.map(item => (
+                                        <button key={item.id} onClick={() => setStyle(item.id)} className={`p-4 rounded-2xl border transition-all ${style === item.id ? 'bg-[#EBD9D9] border-[#A66E6E]' : 'bg-[#EAE2D9] border-transparent'}`}>
+                                            <div className="text-[10px] font-bold">{item.name}</div>
+                                            <div className="text-sm font-black">${item.price}</div>
+                                        </button>
+                                    ))}
+                                </div>
+                            </section>
+
+                            <section className="bg-[#EAE2D9]/50 p-5 rounded-[2rem] space-y-3">
+                                <h2 className="text-[11px] font-bold text-[#8C4A4A] flex justify-between">加購項目 <LucideIcon name="sparkles" /></h2>
+                                {['catEye', 'mirror', 'french', 'handPaint'].map(key => (
+                                    <div key={key} className="flex items-center justify-between bg-white/40 p-2 pl-4 rounded-full">
+                                        <span className="text-[11px] font-bold">{key === 'catEye' ? '貓眼' : key === 'mirror' ? '鏡面' : key === 'french' ? '法式' : '手繪'}</span>
+                                        <div className="flex items-center gap-3">
+                                            <button onClick={() => setAddOns(p => ({...p, [key]: Math.max(0, p[key]-1)}))} className="w-8 h-8 bg-white rounded-full shadow-sm">-</button>
+                                            <span className="text-sm font-bold w-4 text-center">{addOns[key]}</span>
+                                            <button onClick={() => setAddOns(p => ({...p, [key]: Math.min(10, p[key]+1)}))} className="w-8 h-8 bg-white rounded-full shadow-sm">+</button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </section>
+
+                            <button onClick={() => setShowSummary(true)} disabled={totalPrice === 0} className={`w-full h-20 rounded-[1.8rem] flex items-center justify-between px-8 ${totalPrice === 0 ? 'bg-[#D3C7BC]' : 'bg-[#6B5A4D] text-white'}`}>
+                                <div className="text-left">
+                                    <p className="text-[9px] opacity-60 font-bold uppercase">Estimated Total</p>
+                                    <p className="text-2xl font-bold">NT$ {totalPrice}</p>
+                                </div>
+                                <LucideIcon name="chevron-right" />
+                            </button>
+                        </div>
+                    </div>
+
+                    {showSummary && (
+                        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 z-50">
+                            <div className="bg-[#F2EDE7] w-full max-w-xs rounded-[2.5rem] p-8 text-center relative">
+                                <button onClick={() => setShowSummary(false)} className="absolute top-6 right-6 text-[#A66E6E]"><LucideIcon name="x" size={24} /></button>
+                                <h3 className="text-[12px] font-bold text-[#A66E6E] tracking-widest mb-4 uppercase">預約明細確認</h3>
+                                <div className="bg-white/50 p-4 rounded-2xl text-left text-[11px] mb-6 whitespace-pre-wrap leading-relaxed">
+                                    款式: {selectedStyleObj?.name || '未選'}<br/>
+                                    加購總計: ${addOnTotal}<br/>
+                                    卸甲: {selectedRemovalObj?.name || '無'}<br/>
+                                    延甲: {extensionCount}指<br/>
+                                    總計: NT$ {totalPrice}
+                                </div>
+                                <button onClick={copyToClipboard} className={`w-full py-4 rounded-full font-bold text-[11px] ${copied ? 'bg-green-600 text-white' : 'bg-[#A66E6E] text-white'}`}>
+                                    {copied ? '已複製內容' : '複製內容並關閉'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // 確保加載順序
+        window.onload = () => {
+            console.log("App starting...");
+            const root = ReactDOM.createRoot(document.getElementById('root'));
+            root.render(<App />);
+        };
+    </script>
+</body>
+</html>
